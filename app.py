@@ -1,268 +1,407 @@
-###Hey baby 🍼 If you leak this file under your own name and claim the credit, I'll fuck you with salt. 🥱
-
-
-import time
-import json
-import base64
-
-import httpx
 from flask import Flask, request, jsonify
-from flask_cors import CORS
 from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
+import requests
+import jwt
+import urllib3
+import json
+from google.protobuf.internal import decoder as _pb_decoder
 
-from google.protobuf import json_format
-from google.protobuf import descriptor as _descriptor
-from google.protobuf import descriptor_pool as _descriptor_pool
-from google.protobuf import runtime_version as _runtime_version
-from google.protobuf import symbol_database as _symbol_database
-from google.protobuf.internal import builder as _builder
-from google.protobuf.message import Message
+# Import MajorLoginRes proto
+try:
+    from MajorLoginRes_pb2 import MajorLoginRes
+except ImportError:
+    MajorLoginRes = None
 
-
-# ============================================================
-#  PART 1 — FreeFire_pb2 (inlined)
-# ============================================================
-
-_runtime_version.ValidateProtobufRuntimeVersion(
-    _runtime_version.Domain.PUBLIC, 6, 30, 0, "", "FreeFire.proto",
-)
-
-_sym_db = _symbol_database.Default()
-
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(
-    b'\n\x0e\x46reeFire.proto"c\n\x08LoginReq\x12\x0f\n\x07open_id\x18\x16 \x01(\t'
-    b'\x12\x14\n\x0copen_id_type\x18\x17 \x01(\t\x12\x13\n\x0blogin_token\x18\x1d '
-    b'\x01(\t\x12\x1b\n\x13orign_platform_type\x18\x63 \x01(\t"]\n\x10\x42lacklist'
-    b'InfoRes\x12\x1e\n\nban_reason\x18\x01 \x01(\x0e\x32\n.BanReason\x12\x17\n'
-    b'\x0f\x65xpire_duration\x18\x02 \x01(\r\x12\x10\n\x08\x62\x61n_time\x18\x03 '
-    b'\x01(\r"f\n\x0eLoginQueueInfo\x12\r\n\x05\x61llow\x18\x01 \x01(\x08\x12'
-    b'\x16\n\x0equeue_position\x18\x02 \x01(\r\x12\x16\n\x0eneed_wait_secs\x18'
-    b'\x03 \x01(\r\x12\x15\n\rqueue_is_full\x18\x04 \x01(\x08"\xa0\x03\n\x08'
-    b'LoginRes\x12\x12\n\naccount_id\x18\x01 \x01(\x04\x12\x13\n\x0block_region'
-    b'\x18\x02 \x01(\t\x12\x13\n\x0bnoti_region\x18\x03 \x01(\t\x12\x11\n\tip_'
-    b'region\x18\x04 \x01(\t\x12\x19\n\x11\x61gora_environment\x18\x05 \x01(\t'
-    b'\x12\x19\n\x11new_active_region\x18\x06 \x01(\t\x12\x19\n\x11recommend_'
-    b'regions\x18\x07 \x03(\t\x12\r\n\x05token\x18\x08 \x01(\t\x12\x0b\n\x03ttl'
-    b'\x18\t \x01(\r\x12\x12\n\nserver_url\x18\n \x01(\t\x12\x16\n\x0e\x65mul'
-    b'ator_score\x18\x0b \x01(\r\x12$\n\tblacklist\x18\x0c \x01(\x0b\x32\x11.'
-    b'BlacklistInfoRes\x12#\n\nqueue_info\x18\r \x01(\x0b\x32\x0f.LoginQueue'
-    b'Info\x12\x0e\n\x06tp_url\x18\x0e \x01(\t\x12\x15\n\rapp_server_id\x18'
-    b'\x0f \x01(\r\x12\x0f\n\x07\x61no_url\x18\x10 \x01(\t\x12\x0f\n\x07ip_city'
-    b'\x18\x11 \x01(\t\x12\x16\n\x0eip_subdivision\x18\x12 \x01(\t*\xa8\x01\n'
-    b'\tBanReason\x12\x16\n\x12\x42\x41N_REASON_UNKNOWN\x10\x00\x12\x1b\n\x17'
-    b'\x42\x41N_REASON_IN_GAME_AUTO\x10\x01\x12\x15\n\x11\x42\x41N_REASON_'
-    b'REFUND\x10\x02\x12\x15\n\x11\x42\x41N_REASON_OTHERS\x10\x03\x12\x16\n'
-    b'\x12\x42\x41N_REASON_SKINMOD\x10\x04\x12 \n\x1b\x42\x41N_REASON_IN_GAME'
-    b'_AUTO_NEW\x10\xf6\x07\x62\x06proto3'
-)
-
-_globals = globals()
-_builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
-_builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, "FreeFire_pb2", _globals)
-if not _descriptor._USE_C_DESCRIPTORS:
-    DESCRIPTOR._loaded_options = None
-    _globals["_BANREASON"]._serialized_start = 738
-    _globals["_BANREASON"]._serialized_end = 906
-    _globals["_LOGINREQ"]._serialized_start = 18
-    _globals["_LOGINREQ"]._serialized_end = 117
-    _globals["_BLACKLISTINFORES"]._serialized_start = 119
-    _globals["_BLACKLISTINFORES"]._serialized_end = 212
-    _globals["_LOGINQUEUEINFO"]._serialized_start = 214
-    _globals["_LOGINQUEUEINFO"]._serialized_end = 316
-    _globals["_LOGINRES"]._serialized_start = 319
-    _globals["_LOGINRES"]._serialized_end = 735
-
-LoginReq = _globals["LoginReq"]
-LoginRes = _globals["LoginRes"]
-
-
-# ============================================================
-#  PART 2 — Settings
-# ============================================================
-
-MAIN_KEY = base64.b64decode("WWcmdGMlREV1aDYlWmNeOA==")
-MAIN_IV = base64.b64decode("Nm95WkRyMjJFM3ljaGpNJQ==")
-RELEASEVERSION = "OB55"
-USERAGENT = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
-LOGIN_URL = "https://loginbp.ppmainecoonghj.com/"
-
-# Fast HTTP client (connection pooling + keep-alive)
-HTTP_LIMITS = httpx.Limits(max_keepalive_connections=20, max_connections=50)
-HTTP_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
-_http_client = httpx.Client(limits=HTTP_LIMITS, timeout=HTTP_TIMEOUT)
-
-
-# ============================================================
-#  PART 3 — Flask App
-# ============================================================
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 app = Flask(__name__)
-CORS(app)
+
+AES_KEY = b'4>!?DMF*4U+:T$.4'
+AES_IV = b'tru1*eN!tIC.b}j~'
 
 
-# ============================================================
-#  PART 4 — Helpers
-# ============================================================
-
-def pad(text: bytes) -> bytes:
-    padding_length = AES.block_size - (len(text) % AES.block_size)
-    return text + bytes([padding_length] * padding_length)
+def encrypt_message(plaintext):
+    cipher = AES.new(AES_KEY, AES.MODE_CBC, AES_IV)
+    return cipher.encrypt(pad(plaintext, AES.block_size))
 
 
-def aes_cbc_encrypt(key: bytes, iv: bytes, plaintext: bytes) -> bytes:
-    return AES.new(key, AES.MODE_CBC, iv).encrypt(pad(plaintext))
+def decrypt_message(ciphertext):
+    cipher = AES.new(AES_KEY, AES.MODE_CBC, AES_IV)
+    return unpad(cipher.decrypt(ciphertext), AES.block_size)
 
 
-def json_to_proto(json_data: str, proto_message: Message) -> bytes:
-    json_format.ParseDict(json.loads(json_data), proto_message)
-    return proto_message.SerializeToString()
+# ============ MANUAL PROTOBUF ENCODING ============
+def enc_varint(v):
+    r = b''
+    while v > 0x7F:
+        r += bytes([(v & 0x7F) | 0x80])
+        v >>= 7
+    r += bytes([v])
+    return r
 
 
-def try_parse_login_res(data: bytes):
-    try:
-        msg = LoginRes()
-        msg.ParseFromString(data)
-        if msg.account_id and msg.account_id > 0:
-            return json.loads(json_format.MessageToJson(msg))
-    except Exception:
-        pass
-    return None
+def enc_str(f, v):
+    if isinstance(v, str):
+        v = v.encode('utf-8')
+    return enc_varint((f << 3) | 2) + enc_varint(len(v)) + v
 
 
-def extract_login_res(raw: bytes) -> dict:
-    # Attempt 1: from index 0
-    parsed = try_parse_login_res(raw)
-    if parsed:
-        return parsed
+def enc_bytes(f, v):
+    return enc_varint((f << 3) | 2) + enc_varint(len(v)) + v
 
-    # Attempt 2: scan each \x08
-    idx = 0
-    while True:
-        idx = raw.find(b"\x08", idx)
-        if idx == -1:
-            break
-        parsed = try_parse_login_res(raw[idx:])
-        if parsed:
-            return parsed
-        idx += 1
 
-    # Attempt 3: JWT marker prefix
-    jwt_marker = raw.find(b"eyJhbGciOiJIUzI1NiIs")
-    if jwt_marker != -1:
-        for i in range(jwt_marker - 1, max(jwt_marker - 300, -1), -1):
-            if raw[i] == 0x42:
-                parsed = try_parse_login_res(raw[i:])
-                if parsed:
-                    return parsed
+def enc_int(f, v):
+    return enc_varint((f << 3) | 0) + enc_varint(v)
+
+
+def build_majorlogin(open_id, access_token, platform_type=4):
+    """FF MAX MajorLogin — exact fields."""
+    p = b''
+    p += enc_str(3, "2026-09-30 04:21:02")
+    p += enc_str(4, "free fire")
+    p += enc_int(5, 1)
+    p += enc_str(7, "2.135.1")
+    p += enc_str(8, "Android OS 12 / API-31 (SP1A.210812.016)")
+    p += enc_str(9, "Handheld")
+    p += enc_str(10, "Jio")
+    p += enc_str(11, "WIFI")
+    p += enc_int(12, 1280)
+    p += enc_int(13, 720)
+    p += enc_str(14, "240")
+    p += enc_str(15, "x86-64 SSE3 SSE4.1 SSE4.2 AVX AVX2 | 2400 | 4")
+    p += enc_int(16, 5500)
+    p += enc_str(17, "Mali-G52 MC2")
+    p += enc_str(18, "OpenGL ES 3.2")
+    p += enc_str(19, "Google|7667007e-2e1c-4208-a718-b46cedd84731")
+    p += enc_str(20, "49.36.181.15")
+    p += enc_str(21, "en")
+    p += enc_str(22, open_id)
+    p += enc_str(23, str(platform_type))
+    p += enc_str(24, "Handheld")
+    p += enc_str(25, "Infinix X6819")
+    p += enc_str(26, "IND")
+    p += enc_str(29, access_token)
+    p += enc_int(30, 1)
+    p += enc_str(41, "Jio")
+    p += enc_str(42, "WIFI")
+    p += enc_str(57, "1ac4b80ecf0478a44203bf8fac6120f5")
+    p += enc_int(60, 30000)
+    p += enc_int(61, 30000)
+    p += enc_int(62, 2519)
+    p += enc_int(63, 243)
+    p += enc_int(64, 32357)
+    p += enc_int(65, 34308)
+    p += enc_int(66, 32357)
+    p += enc_int(67, 34308)
+    p += enc_int(73, 1)
+    p += enc_str(74, "/data/app/~~iw-K-GR3srU7dLE-UxJ4bg==/com.dts.freefiremax-kbPhw3SUYautW0I_oayB_A==/lib/arm")
+    p += enc_int(76, 2)
+    p += enc_str(77, "428775ab8c8845bd341b5357ec61d15e|/data/app/~~iw-K-GR3srU7dLE-UxJ4bg==/com.dts.freefiremax-kbPhw3SUYautW0I_oayB_A==/base.apk")
+    p += enc_int(78, 2)
+    p += enc_int(79, 1)
+    p += enc_str(81, "32")
+    p += enc_str(83, "2019118643")
+    p += enc_int(85, 3)
+    p += enc_str(86, "OpenGLES3")
+    p += enc_int(87, 4095)
+    p += enc_int(88, 4)
+    p += enc_int(92, 19788)
+    p += enc_str(93, "android_max")
+    p += enc_str(94, "KqsHT2gyPt7vUCc9SCjv2ioi3WEZSEL86ErvXB38suVVK/Z4IVt78ESl/r2S15C1pqu/j6ZmgFL7HbwoFiiVconX08ooKiisQffvEAPCo/C+Lahr")
+    p += enc_str(96, '{"cur_rate":null,"support_etc2":true}')
+    p += enc_int(97, 1)
+    p += enc_int(98, 1)
+    p += enc_str(99, "4")
+    p += enc_str(100, "4")
+    p += enc_str(102, "")
+    p += enc_int(104, 77149)
+    p += enc_int(105, 1)
+    p += enc_str(106, "https://dl.cdn.freefiremobile.com/live/ABHotUpdates/|https://dl-core.cdn.freefiremobile.com/live/ABHotUpdates/|6b2078db9d22dd98f8e9386a39af8462")
+    p += enc_str(107, "c8e41b7a93f02d56e1a94c7b8203f5d1")
+    return p
+
+
+def build_majorregister(open_id, access_token, nickname="Anurag6281"):
+    p = b''
+    p += enc_str(1, nickname)
+    p += enc_str(2, open_id)
+    p += enc_str(3, access_token)
+    p += enc_int(5, 102000007)
+    p += enc_int(6, 4)
+    p += enc_int(7, 1)
+    p += enc_int(13, 1)
+    p += enc_int(16, 2)
+    p += enc_str(15, "en")
+    p += enc_str(20, "1.135.1")
+    p += enc_int(21, 4)
+    return p
+
+
+# ============ PROTOBUF RESPONSE PARSER ============
+def parse_majorlogin_response(content: bytes):
+    """
+    Garena MajorLogin response:
+      [0:64]   -> encrypted header (skip)
+      [64:]    -> MajorLoginRes protobuf
+    Try both: with skip, and offsets 0..128 fallback.
+    """
+    if not content or len(content) < 10:
+        return None, None
+
+    # Try skip 64
+    candidates = []
+    if len(content) > 64:
+        candidates.append(content[64:])
+    candidates.append(content)
+
+    for raw in candidates:
+        # Try strict protobuf parse via generated class
+        if MajorLoginRes is not None:
+            for offset in range(0, min(128, len(raw))):
+                try:
+                    m = MajorLoginRes()
+                    m.ParseFromString(raw[offset:])
+                    if m.account_id and m.token:
+                        return m, offset
+                except Exception:
+                    continue
+        # Fallback: manual field scan for field 8 (token) + field 1 (account_id)
+        try:
+            fields = _manual_scan_proto(raw)
+            if 8 in fields and 1 in fields:
+                return fields, 0
+        except Exception:
+            continue
+    return None, None
+
+
+def _manual_scan_proto(data: bytes):
+    """Minimal protobuf field scanner (varint + length-delimited)."""
+    out = {}
+    i = 0
+    n = len(data)
+    while i < n:
+        # read tag varint
+        tag = 0
+        shift = 0
+        while i < n:
+            b = data[i]; i += 1
+            tag |= (b & 0x7F) << shift
+            shift += 7
+            if not (b & 0x80):
                 break
-
-    raise Exception(f"Could not parse LoginRes. Raw: {raw[:200]}")
-
-
-def get_access_token(account: str):
-    url = "https://ffmconnect.live.gop.garenanow.com/oauth/guest/token/grant"
-    payload = (
-        account
-        + "&response_type=token&client_type=2"
-        + "&client_secret=2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
-        + "&client_id=100067"
-    )
-    headers = {
-        "User-Agent": USERAGENT,
-        "Connection": "Keep-Alive",
-        "Accept-Encoding": "gzip",
-        "Content-Type": "application/x-www-form-urlencoded",
-    }
-    resp = _http_client.post(url, data=payload, headers=headers)
-    data = resp.json()
-    return data.get("access_token", "0"), data.get("open_id", "0")
-
-
-def generate_jwt_token(uid: str, password: str):
-    start_time = time.time()
-
-    token_val, open_id = get_access_token(f"uid={uid}&password={password}")
-    if token_val == "0" or open_id == "0":
-        raise Exception("Invalid UID or Password — access token not received")
-
-    body = json.dumps({
-        "open_id": open_id,
-        "open_id_type": "4",
-        "login_token": token_val,
-        "orign_platform_type": "4",
-    })
-    proto_bytes = json_to_proto(body, LoginReq())
-    payload = aes_cbc_encrypt(MAIN_KEY, MAIN_IV, proto_bytes)
-
-    headers = {
-        "User-Agent": USERAGENT,
-        "Accept": "*/*",
-        "Accept-Encoding": "deflate, gzip",
-        "X-Ga-Sv": "1789534056",
-        "Authorization": "Bearer",
-        "X-Ga": "v1 1",
-        "Releaseversion": RELEASEVERSION,
-        "Content-Type": "application/x-www-form-urlencoded",
-        "X-Unity-Version": "2018.4.12f1",
-        "PlAy_VeR": "1.132.1",
-        "Ob_VeR": RELEASEVERSION,
-    }
-
-    resp = _http_client.post(f"{LOGIN_URL}MajorLogin", data=payload, headers=headers)
-    msg = extract_login_res(resp.content)
-
-    elapsed = time.time() - start_time
-
-    return {
-        "access_token": token_val,
-        "open_id": open_id,
-        "real_uid": str(msg.get("accountId", "")),
-        "status": "success",
-        "time": f"{elapsed:.2f}s",
-        "token": f"{msg.get('token', '')}",
-    }
+        if tag == 0:
+            break
+        fnum = tag >> 3
+        wtype = tag & 0x7
+        if wtype == 0:  # varint
+            val = 0; shift = 0
+            while i < n:
+                b = data[i]; i += 1
+                val |= (b & 0x7F) << shift
+                shift += 7
+                if not (b & 0x80):
+                    break
+            out[fnum] = val
+        elif wtype == 2:  # length-delimited
+            ln = 0; shift = 0
+            while i < n:
+                b = data[i]; i += 1
+                ln |= (b & 0x7F) << shift
+                shift += 7
+                if not (b & 0x80):
+                    break
+            if i + ln > n:
+                break
+            out[fnum] = data[i:i+ln]
+            i += ln
+        elif wtype == 5:  # 32-bit
+            i += 4
+        elif wtype == 1:  # 64-bit
+            i += 8
+        else:
+            break
+    return out
 
 
-# ============================================================
-#  PART 5 — Routes
-# ============================================================
+def _get_field(fields, num, default=None):
+    if isinstance(fields, dict):
+        v = fields.get(num, default)
+        if isinstance(v, bytes):
+            try:
+                return v.decode('utf-8')
+            except Exception:
+                return v
+        return v
+    try:
+        return getattr(fields, f"field_{num}", default) or default
+    except Exception:
+        return default
 
-@app.route("/", methods=["GET"])
-def index():
-    return jsonify({
-        "status": "ok",
-        "endpoint": "/token?uid=UID&password=PASS",
-        "example": "/token?uid=18097039025&password=yourpass",
-    }), 200
 
-
-@app.route("/token", methods=["GET"])
-def get_jwt_token():
-    uid = request.args.get("uid")
-    password = request.args.get("password")
-
+# ============ ENDPOINTS ============
+@app.route('/token', methods=['GET'])
+def oauth_guest():
+    uid = request.args.get('uid')
+    password = request.args.get('password')
     if not uid or not password:
+        return jsonify({"message": "Missing params"}), 400
+
+    session = requests.Session()
+    session.trust_env = False
+
+    # ============ Step 1: OAuth ============
+    oauth_url = "https://100067.connect.garena.com/oauth/guest/token/grant"
+    payload = {
+        'uid': uid, 'password': password,
+        'response_type': "token", 'client_type': "2",
+        'client_secret': "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3",
+        'client_id': "100067"
+    }
+    headers = {'User-Agent': "GarenaMSDK/4.0.19P9(SM-M526B ;Android 13;pt;BR;)"}
+
+    try:
+        r = session.post(oauth_url, data=payload, headers=headers, timeout=15)
+    except Exception as e:
+        return jsonify({"step": "oauth", "error": str(e)}), 500
+
+    if r.status_code != 200:
+        return jsonify({"step": "oauth", "status": r.status_code, "body": r.text}), 400
+
+    oauth = r.json()
+    access_token = oauth.get('access_token')
+    open_id = oauth.get('open_id')
+
+    if not access_token or not open_id:
+        return jsonify({"step": "oauth", "error": "no token/open_id", "data": oauth}), 400
+
+    print(f"[OAUTH] open_id={open_id[:10]}... access_token_len={len(access_token)}")
+
+    # ============ Step 2: MajorRegister (optional) ============
+    reg_bytes = build_majorregister(open_id, access_token)
+    enc_reg = encrypt_message(reg_bytes)
+
+    reg_headers = {
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-GA": "v1 1",
+        "X-Unity-Version": "2018.4.12f1",
+        "X-GA-SV": "1790742062",
+        "ReleaseVersion": "OB56"
+    }
+
+    try:
+        reg_res = session.post(
+            "https://loginbp.ppmainecoonghj.com/MajorRegister",
+            data=enc_reg, headers=reg_headers, verify=False, timeout=15
+        )
+        print(f"[MAJORREGISTER] {reg_res.status_code} | {len(reg_res.content)} bytes")
+    except Exception as e:
+        print(f"[MAJORREGISTER] Exception: {e}")
+        reg_res = None
+
+    # ============ Step 3: MajorLogin ============
+    login_bytes = build_majorlogin(open_id, access_token)
+    enc_login = encrypt_message(login_bytes)
+
+    try:
+        login_res = session.post(
+            "https://loginbp.ppmainecoonghj.com/MajorLogin",
+            data=enc_login, headers=reg_headers, verify=False, timeout=15
+        )
+        print(f"[MAJORLOGIN] {login_res.status_code} | {len(login_res.content)} bytes")
+    except Exception as e:
+        return jsonify({"step": "majorlogin", "error": str(e)}), 500
+
+    if login_res.status_code != 200:
         return jsonify({
-            "status": "error",
-            "error": "Both uid and password parameters are required"
+            "step": "majorlogin",
+            "status": login_res.status_code,
+            "body": login_res.text[:300],
+            "register_status": reg_res.status_code if reg_res else None
         }), 400
 
-    try:
-        token_data = generate_jwt_token(uid, password)
-        return jsonify(token_data), 200
-    except Exception as e:
+    # ============ Step 4: Parse protobuf (NOT regex) ============
+    content = login_res.content
+    res_proto, offset = parse_majorlogin_response(content)
+
+    if res_proto is None:
         return jsonify({
-            "status": "error",
-            "error": f"Failed to generate token: {str(e)}"
-        }), 500
+            "step": "parse",
+            "status": 200,
+            "size": len(content),
+            "hex_preview": content[:120].hex(),
+            "hint": "MajorLoginRes protobuf parse failed. Check MajorLoginRes_pb2.py exists."
+        }), 400
+
+    # ============ Step 5: Extract fields ============
+    if isinstance(res_proto, dict):
+        account_id = _get_field(res_proto, 1)
+        region = _get_field(res_proto, 2)
+        token = _get_field(res_proto, 8)
+        server_url = _get_field(res_proto, 10)
+        server_time = _get_field(res_proto, 21)
+        aes_ak = _get_field(res_proto, 22)
+        iv_i = _get_field(res_proto, 23)
+    else:
+        account_id = getattr(res_proto, 'account_id', 0)
+        region = getattr(res_proto, 'lock_region', '')
+        token = getattr(res_proto, 'token', '')
+        server_url = getattr(res_proto, 'server_url', '')
+        server_time = getattr(res_proto, 'kts', 0)
+        aes_ak = getattr(res_proto, 'ak', b'')
+        iv_i = getattr(res_proto, 'aiv', b'')
+
+    if not token:
+        return jsonify({
+            "step": "parse",
+            "error": "token field empty in MajorLoginRes",
+            "account_id": account_id,
+            "region": region,
+            "offset": offset
+        }), 400
+
+    # ============ Step 6: Decode JWT info ============
+    decoded = {}
+    try:
+        decoded = jwt.decode(token, options={"verify_signature": False})
+    except Exception:
+        decoded = {}
+
+    # Convert bytes to hex for JSON
+    if isinstance(aes_ak, (bytes, bytearray)):
+        aes_ak_hex = aes_ak.hex()
+    else:
+        aes_ak_hex = str(aes_ak) if aes_ak else ""
+    if isinstance(iv_i, (bytes, bytearray)):
+        iv_i_hex = iv_i.hex()
+    else:
+        iv_i_hex = str(iv_i) if iv_i else ""
+
+    print(f"[TOKEN] {token[:60]}...")
+    print(f"[SERVER] {server_url} | region={region}")
+
+    return jsonify({
+        "status": "success",
+        "account_id": account_id,
+        "nickname": decoded.get("nickname"),
+        "region": region or decoded.get("lock_region"),
+        "platform": decoded.get("external_type"),
+        "is_emulator": decoded.get("is_emulator", False),
+        "emulator_score": decoded.get("emulator_score", 0),
+        "token": token,
+        "open_id": open_id,
+        "access_token": access_token,
+        "server_url": server_url,
+        "server_time": server_time,
+        "aes_ak": aes_ak_hex,
+        "iv_i": iv_i_hex,
+        "parse_offset": offset,
+        "register_status": reg_res.status_code if reg_res else None,
+        "login_status": login_res.status_code
+    })
 
 
-# ============================================================
-#  ENTRY POINT
-# ============================================================
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=False)
-    
-    
-### Hey baby 🍼 If you leak this file under your own name and claim the credit, I'll fuck you with salt. 🥱
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=1080, debug=False)
