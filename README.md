@@ -1,5 +1,0 @@
-# JWT-ACCESS-API
-
-#            OWNER ANURAG SINGH
-#            @DEVELOPER_NOVAG
-#
